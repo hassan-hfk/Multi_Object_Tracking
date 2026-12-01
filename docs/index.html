@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tracker Benchmark Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="data/dashboard.js"></script>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #e3e3de;
+    --c0: #9a9a94; --c1: #4c7bd9; --c2: #1f9e77; --c3: #d9822b; --c4: #b3b3ad; --c5: #8fb1ee; --c6: #7fcdb4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #151515; --panel: #1f1f1e; --text: #ececea; --muted: #a2a29c; --line: #34342f;
+      --c0: #7d7d77; --c1: #6f97ea; --c2: #3bbf95; --c3: #eba04f; --c4: #5c5c57; --c5: #4a6aa8; --c6: #2f7a62;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #151515; --panel: #1f1f1e; --text: #ececea; --muted: #a2a29c; --line: #34342f;
+    --c0: #7d7d77; --c1: #6f97ea; --c2: #3bbf95; --c3: #eba04f; --c4: #5c5c57; --c5: #4a6aa8; --c6: #2f7a62;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px 16px 60px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  p.sub { color: var(--muted); margin: 0 0 22px; max-width: 820px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); }
+  .kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+  .kpi .label { color: var(--muted); font-size: 13px; }
+  .kpi .value { font-size: 26px; font-weight: 650; }
+  .kpi .delta { font-size: 13px; color: var(--c2); }
+  .kpi .delta.neg { color: var(--c3); }
+  .wide { grid-column: 1 / -1; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; color: var(--muted); font-size: 13px; }
+  select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font: inherit; }
+  .chart { position: relative; height: 300px; }
+  .chart.tall { height: 380px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  th { cursor: pointer; color: var(--muted); font-weight: 600; }
+  .tablewrap { overflow-x: auto; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 28px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>SoccerNet-Tracking 2023: tracker benchmark</h1>
+  <p class="sub">20 train clips (750 frames each, 1080p, 25 fps), scored with TrackEval. YOLO26l detector + BoT-SORT/ReID
+    (<b>baseline</b>) against two ID-repair variants (<b>fix_v1</b>, <b>fix_v2</b>). <b>gtboxes_*</b> feed the same ID logic the
+    ground-truth boxes, which isolates association from detection. Collision survival = share of GT players in a contact who keep one
+    predicted ID from 1 s before to 1 s after it.</p>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="grid">
+    <div class="card wide">
+      <h2>Overall metrics by variant</h2>
+      <div class="controls">Class
+        <select id="clsSel"><option>all</option><option>player</option><option>goalkeeper</option><option>referee</option></select>
+        <label><input type="checkbox" id="gtSel"> show GT-box (association-only) variants</label>
+      </div>
+      <div class="chart"><canvas id="overallChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>ID switches and fragmentations</h2>
+      <div class="chart"><canvas id="idswChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Collision survival by contact type</h2>
+      <div class="chart"><canvas id="collChart"></canvas></div>
+    </div>
+    <div class="card wide">
+      <h2>Per clip</h2>
+      <div class="controls">Metric
+        <select id="metricSel">
+          <option>IDF1</option><option>HOTA</option><option>AssA</option><option>MOTA</option><option>IDSW</option><option>collision_survival</option>
+        </select>
+      </div>
+      <div class="chart tall"><canvas id="clipChart"></canvas></div>
+    </div>
+    <div class="card wide">
+      <h2>Why IDs change (ID-change events by cause)</h2>
+      <div class="chart"><canvas id="causeChart"></canvas></div>
+      <p class="note">Every ID change is a row in <code>results/soccernet_batch1/events_all.csv</code> with frame, GT player, IDs before/after and an inferred cause.</p>
+    </div>
+    <div class="card wide">
+      <h2>Clip table</h2>
+      <div class="tablewrap"><table id="clipTable"></table></div>
+    </div>
+  </section>
+  <footer>Data: SoccerNet-Tracking 2023 (train split). Built by Hassan Farooq Khan. Source: results/soccernet_batch1/*.csv →
+    scripts/build_dashboard_data.py → docs/data/dashboard.json.</footer>
+</main>
+<script>
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const VARS = ["baseline", "fix_v1", "fix_v2", "fix_v2_A", "gtboxes_baseline", "gtboxes_fix_v1", "gtboxes_fix_v2"];
+const COLORS = () => ({baseline: css("--c0"), fix_v1: css("--c1"), fix_v2: css("--c2"), fix_v2_A: css("--c3"),
+  gtboxes_baseline: css("--c4"), gtboxes_fix_v1: css("--c5"), gtboxes_fix_v2: css("--c6")});
+const charts = {};
+function base(opts = {}) {
+  Chart.defaults.color = css("--muted");
+  Chart.defaults.borderColor = css("--line");
+  return Object.assign({responsive: true, maintainAspectRatio: false, animation: false,
+    plugins: {legend: {position: "bottom", labels: {boxWidth: 12}}}}, opts);
+}
+function draw(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = new Chart(document.getElementById(id), cfg); }
+
+Promise.resolve(window.DASHBOARD_DATA).then(D => {
+  const ov = (v, c = "all") => D.overall.find(r => r.variant === v && r.class === c);
+  const b = ov("baseline"), f = ov("fix_v2");
+  const kp = [["HOTA", "HOTA", 1], ["IDF1", "IDF1", 1], ["ID switches", "IDSW", 0], ["MOTA", "MOTA", 1],
+              ["Collision survival", "collision_survival", 3]];
+  document.getElementById("kpis").innerHTML = kp.map(([label, k, d]) => {
+    const scale = k === "collision_survival" ? 100 : 1;
+    const dv = (f[k] - b[k]) * scale, better = k === "IDSW" ? dv < 0 : dv > 0;
+    const show = v => (v * scale).toFixed(k === "IDSW" ? 0 : 1) + (k === "collision_survival" ? " %" : "");
+    return `<div class="card kpi"><div class="label">${label} · fix_v2</div><div class="value">${show(f[k])}</div>
+      <div class="delta ${better ? "" : "neg"}">${dv > 0 ? "+" : ""}${dv.toFixed(k === "IDSW" ? 0 : 1)} vs baseline (${show(b[k])})</div></div>`;
+  }).join("");
+
+  function renderAll() {
+    const C = COLORS(), cls = document.getElementById("clsSel").value, gt = document.getElementById("gtSel").checked;
+    const vs = VARS.filter(v => gt || !v.startsWith("gtboxes"));
+    const mets = ["HOTA", "DetA", "AssA", "IDF1", "MOTA"];
+    draw("overallChart", {type: "bar", data: {labels: mets, datasets: vs.map(v => ({label: v, backgroundColor: C[v],
+      data: mets.map(m => (ov(v, cls) || {})[m])}))}, options: base({scales: {y: {min: 0, max: 100, title: {display: true, text: "%"}}}})});
+    draw("idswChart", {type: "bar", data: {labels: vs, datasets: [
+      {label: "IDSW", backgroundColor: css("--c1"), data: vs.map(v => ov(v).IDSW)},
+      {label: "Frag", backgroundColor: css("--c4"), data: vs.map(v => ov(v).Frag)}]}, options: base()});
+    const cats = ["same_team", "other_team", "with_referee"];
+    draw("collChart", {type: "bar", data: {labels: cats.map(c => c.replace("_", " ")), datasets: vs.map(v => ({label: v, backgroundColor: C[v],
+      data: cats.map(c => { const r = D.collisions.find(x => x.variant === v && x.dimension === "category" && x.value === c); return r ? r.survival * 100 : null; })}))},
+      options: base({scales: {y: {min: 40, max: 100, title: {display: true, text: "% of players keeping their ID"}}}})});
+    const m = document.getElementById("metricSel").value;
+    const clips = [...new Set(D.per_clip.map(r => r.clip))].sort();
+    draw("clipChart", {type: "bar", data: {labels: clips, datasets: vs.map(v => ({label: v, backgroundColor: C[v],
+      data: clips.map(c => { const r = D.per_clip.find(x => x.clip === c && x.variant === v); if (!r) return null;
+        return m === "collision_survival" ? r[m] * 100 : r[m]; })}))}, options: base({scales: {x: {ticks: {autoSkip: false, maxRotation: 60}}}})});
+    const causes = Object.keys(D.causes).sort((a, b) => (D.causes[b].baseline || 0) - (D.causes[a].baseline || 0));
+    const pal = [css("--c0"), css("--c1"), css("--c2"), css("--c3"), css("--c4"), css("--c5"), css("--c6"), "#c98fd9", "#d96c6c"];
+    draw("causeChart", {type: "bar", data: {labels: vs, datasets: causes.map((c, i) => ({label: c, backgroundColor: pal[i % pal.length],
+      data: vs.map(v => D.causes[c][v] || 0)}))}, options: base({indexAxis: "y", scales: {x: {stacked: true}, y: {stacked: true}}})});
+    renderTable(clips);
+  }
+  let sortKey = "clip", sortDir = 1;
+  function renderTable(clips) {
+    const cols = ["clip", "event_type", "base IDF1", "fix_v2 IDF1", "Δ IDF1", "base HOTA", "fix_v2 HOTA", "base IDSW", "fix_v2 IDSW", "fix_v2 survival"];
+    const rows = clips.map(c => { const bb = D.per_clip.find(x => x.clip === c && x.variant === "baseline"),
+      ff = D.per_clip.find(x => x.clip === c && x.variant === "fix_v2");
+      return {clip: c, event_type: bb.event_type, "base IDF1": bb.IDF1, "fix_v2 IDF1": ff.IDF1, "Δ IDF1": ff.IDF1 - bb.IDF1,
+        "base HOTA": bb.HOTA, "fix_v2 HOTA": ff.HOTA, "base IDSW": bb.IDSW, "fix_v2 IDSW": ff.IDSW, "fix_v2 survival": ff.collision_survival * 100}; });
+    rows.sort((a, b) => (a[sortKey] > b[sortKey] ? 1 : -1) * sortDir);
+    const fmt = v => typeof v === "number" ? (Number.isInteger(v) ? v : v.toFixed(1)) : v;
+    document.getElementById("clipTable").innerHTML = "<tr>" + cols.map(c => `<th data-k="${c}">${c}</th>`).join("") + "</tr>" +
+      rows.map(r => "<tr>" + cols.map(c => `<td>${fmt(r[c])}</td>`).join("") + "</tr>").join("");
+    document.querySelectorAll("#clipTable th").forEach(th => th.onclick = () => {
+      sortDir = sortKey === th.dataset.k ? -sortDir : 1; sortKey = th.dataset.k; renderTable(clips); });
+  }
+  ["clsSel", "gtSel", "metricSel"].forEach(id => document.getElementById(id).onchange = renderAll);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderAll);
+  renderAll();
+});
+</script>
+</body>
+</html>

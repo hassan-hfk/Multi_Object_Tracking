@@ -1,0 +1,23 @@
+# BoT-SORT + ResNet-50 ReID  (the variant to A/B against botsort_reid.yaml).
+# Identical tracker settings to botsort_reid.yaml -- ONLY the appearance model
+# changes (auto -> ResNet-50), so any difference you see is the embedder.
+#
+# Prereq:  python export_reid.py     (creates reid_resnet50.torchscript)
+# track.py rewrites the path below to an absolute one at runtime, so you don't
+# have to worry about which directory you launch from.
+
+tracker_type: botsort
+
+track_high_thresh: 0.30
+track_low_thresh: 0.10
+new_track_thresh: 0.60
+match_thresh: 0.80
+track_buffer: 120
+fuse_score: true
+
+gmc_method: sparseOptFlow
+
+with_reid: true
+model: reid_resnet50.torchscript   # <-- the ResNet-50 embedder (vs 'auto')
+proximity_thresh: 0.50
+appearance_thresh: 0.25

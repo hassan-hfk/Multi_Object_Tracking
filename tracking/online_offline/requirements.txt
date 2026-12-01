@@ -1,0 +1,11 @@
+# Stage 1 (online tracking + ReID embeddings)
+ultralytics>=8.3.114
+torch
+torchvision
+opencv-python
+numpy
+pyyaml
+
+# Stage 2 (offline tracklet association + team clustering)
+scikit-learn      # KMeans team clustering (offline_merge.py falls back to a
+                  # numpy split if this is missing, but results are better with it)

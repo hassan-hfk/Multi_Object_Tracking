@@ -1,0 +1,10 @@
+# benchmark + fixes (Kaggle notebook installs these itself)
+ultralytics==8.4.177
+numpy
+scipy
+opencv-python
+pandas
+torch
+torchvision
+SoccerNet
+# TrackEval: pip install git+https://github.com/JonathonLuiten/TrackEval.git

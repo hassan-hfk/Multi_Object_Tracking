@@ -1,0 +1,62 @@
+# Custom BoT-SORT + ReID tracker config, tuned for football
+# (occlusion / player-collision robustness).
+#
+# Use with:  model.track(..., tracker="botsort_reid.yaml")
+#
+# Every value below is a starting point. The comments tell you which way to
+# nudge each knob if you see a specific failure mode.
+
+tracker_type: botsort
+
+# ---------------------------------------------------------------------------
+# Detection -> track association thresholds
+# ---------------------------------------------------------------------------
+track_high_thresh: 0.30    # 1st association: only confident detections.
+track_low_thresh: 0.10     # 2nd association: rescue low-confidence boxes.
+                           #   BoT-SORT/ByteTrack keeps a track alive by matching
+                           #   it to a *weak* detection during partial occlusion,
+                           #   so keep this low.
+new_track_thresh: 0.60     # A brand-new ID is only created for an unmatched
+                           #   detection above this. High -> fewer junk IDs when
+                           #   players clump together. Lower it if real players
+                           #   are being missed at first appearance.
+match_thresh: 0.80         # IoU matching leniency (higher = more lenient).
+
+# ---------------------------------------------------------------------------
+# Track lifecycle  <-- the main occlusion knob
+# ---------------------------------------------------------------------------
+# How many frames a *lost* track is kept alive (predicted by Kalman) before it
+# is deleted. While alive it can be re-claimed by appearance (ReID) when the
+# player reappears, so its ID survives the occlusion.
+#   120 frames ~= 4 s at 30 fps.
+#   Raise (e.g. 180-300) for long off-ball occlusions / players leaving frame.
+#   Lower if IDs "stick" to the wrong player after long gaps.
+track_buffer: 120
+fuse_score: true           # Fuse detection confidence into the IoU cost.
+
+# ---------------------------------------------------------------------------
+# Camera-Motion Compensation (broadcast pans / zooms)
+# ---------------------------------------------------------------------------
+# Football footage pans a lot; without GMC the Kalman prediction drifts during
+# occlusion and the ID is lost. sparseOptFlow is the best speed/quality trade.
+#   Options: sparseOptFlow | orb | sift | ecc | none
+#   Set to `none` only if you need max FPS on CPU and the camera is static.
+gmc_method: sparseOptFlow
+
+# ---------------------------------------------------------------------------
+# ReID (appearance matching)  <-- the "recover the right ID" knob
+# ---------------------------------------------------------------------------
+with_reid: true
+# 'auto' = reuse the YOLO detector's own features. Fast, no extra model,
+#          CPU-friendly. Good enough to start.
+# To use a real ResNet ReID: export a torchreid ResNet (see export_reid.py),
+# then point this at the file, e.g.:
+#     model: reid_resnet50.torchscript
+model: auto
+proximity_thresh: 0.50     # Min IoU before appearance is even considered for a
+                           #   pair. Lower it (e.g. 0.3) to let ReID re-link
+                           #   players that reappear a bit away from where they
+                           #   were lost.
+appearance_thresh: 0.25    # Min appearance similarity to accept a ReID match.
+                           #   Raise if two similar-kit players swap IDs;
+                           #   lower if the same player fails to get re-linked.

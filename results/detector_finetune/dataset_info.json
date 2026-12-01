@@ -1,0 +1,112 @@
+{
+ "frame_step": 3,
+ "val_frame_step": 5,
+ "limit_frames_per_clip": null,
+ "train_clips": [
+  "SNMOT-060",
+  "SNMOT-061",
+  "SNMOT-062",
+  "SNMOT-063",
+  "SNMOT-067",
+  "SNMOT-068",
+  "SNMOT-069",
+  "SNMOT-072",
+  "SNMOT-073",
+  "SNMOT-074",
+  "SNMOT-075",
+  "SNMOT-076",
+  "SNMOT-097",
+  "SNMOT-098",
+  "SNMOT-099",
+  "SNMOT-105",
+  "SNMOT-107",
+  "SNMOT-108",
+  "SNMOT-109",
+  "SNMOT-112",
+  "SNMOT-114",
+  "SNMOT-115",
+  "SNMOT-151",
+  "SNMOT-152",
+  "SNMOT-155",
+  "SNMOT-156",
+  "SNMOT-157",
+  "SNMOT-158",
+  "SNMOT-159",
+  "SNMOT-160",
+  "SNMOT-161",
+  "SNMOT-164",
+  "SNMOT-165",
+  "SNMOT-166",
+  "SNMOT-168",
+  "SNMOT-169",
+  "SNMOT-170"
+ ],
+ "val_clips": [
+  "SNMOT-154",
+  "SNMOT-167",
+  "SNMOT-066",
+  "SNMOT-100",
+  "SNMOT-153",
+  "SNMOT-106",
+  "SNMOT-065",
+  "SNMOT-102",
+  "SNMOT-064",
+  "SNMOT-070",
+  "SNMOT-077",
+  "SNMOT-111",
+  "SNMOT-163",
+  "SNMOT-113",
+  "SNMOT-110",
+  "SNMOT-103",
+  "SNMOT-162",
+  "SNMOT-071",
+  "SNMOT-101",
+  "SNMOT-104"
+ ],
+ "images": {
+  "train": 9250,
+  "val": 3000
+ },
+ "val_mini_images": 1000,
+ "boxes": {
+  "train": {
+   "player": 128203,
+   "referee": 13431,
+   "goalkeeper": 5113
+  },
+  "val": {
+   "player": 44110,
+   "goalkeeper": 1751,
+   "referee": 4252
+  }
+ },
+ "crowded_boxes": {
+  "train": {
+   "player": 10147,
+   "referee": 369,
+   "goalkeeper": 214
+  },
+  "val": {
+   "player": 4995,
+   "referee": 146,
+   "goalkeeper": 117
+  }
+ },
+ "dropped_boxes": {
+  "outside the picture": 0,
+  "ball": 11768,
+  "other": 483
+ },
+ "class_map": {
+  "player": 1,
+  "goalkeeper": 0,
+  "referee": 2
+ },
+ "model_names": {
+  "0": "Goalkeeper",
+  "1": "Player",
+  "2": "Referee"
+ },
+ "crowd_iou": 0.3,
+ "created": "2026-10-23 19:46:40"
+}

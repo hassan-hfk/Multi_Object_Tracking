@@ -1,0 +1,19 @@
+{
+ "attempts": [
+  {
+   "mode": "fresh",
+   "batch": 8,
+   "device": "0,1",
+   "rc": 0,
+   "stopped": null,
+   "epochs_after": 19
+  }
+ ],
+ "status": "early stopped (no improvement)",
+ "epochs_done": 19,
+ "best_epoch": 14,
+ "best_val_mAP50-95": 0.60285,
+ "minutes": 241.9306147178014,
+ "batch": 8,
+ "device": "0,1"
+}
